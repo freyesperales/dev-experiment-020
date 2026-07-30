@@ -1,0 +1,191 @@
+{
+  "transport": "http",
+  "_comment": "Conformant stateless-MCP (SEP-2575) session. Every request is self-contained: it carries protocolVersion, clientInfo and clientCapabilities in _meta, the MCP-Protocol-Version header matches, server/discover advertises a clean instructions string, capabilities are only used when declared per-request, logging is opt-in, and subscriptions/listen acknowledges first. passport should report ZERO findings (score 100 / grade A).",
+  "exchanges": [
+    {
+      "id": "discover",
+      "http": {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "headers": {
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "server/discover"
+        }
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { "name": "acme-client", "version": "2.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "supportedVersions": ["2026-07-28"],
+          "capabilities": { "tools": {}, "resources": {}, "logging": {} },
+          "serverInfo": { "name": "acme-catalog-mcp", "version": "1.4.0" },
+          "instructions": "Use the search tool to query the product catalog. All results are read-only; confirm with the user before any write."
+        }
+      }
+    },
+    {
+      "id": "search",
+      "http": {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "headers": {
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "tools/call",
+          "Authorization": "Bearer good-token"
+        }
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "search",
+          "arguments": { "q": "wireless keyboard" },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { "name": "acme-client", "version": "2.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": { "content": [{ "type": "text", "text": "3 results" }], "isError": false }
+      }
+    },
+    {
+      "id": "checkout-elicit",
+      "http": {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "headers": {
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "tools/call",
+          "Authorization": "Bearer good-token"
+        }
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "checkout",
+          "arguments": { "cart": "c-99" },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { "name": "acme-client", "version": "2.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": { "elicitation": {} }
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "inputRequests": [
+            { "method": "elicitation/create", "params": { "message": "Confirm shipping address?" } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "build-with-logs",
+      "http": {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "headers": {
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "tools/call",
+          "Authorization": "Bearer good-token"
+        }
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "reindex",
+          "arguments": {},
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { "name": "acme-client", "version": "2.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/logLevel": "info"
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": { "content": [{ "type": "text", "text": "done" }], "isError": false }
+      },
+      "stream": [
+        { "jsonrpc": "2.0", "method": "notifications/message", "params": { "level": "warning", "data": "index near capacity" } }
+      ]
+    },
+    {
+      "id": "listen",
+      "http": {
+        "method": "POST",
+        "path": "/mcp",
+        "status": 200,
+        "headers": {
+          "MCP-Protocol-Version": "2026-07-28",
+          "Mcp-Method": "subscriptions/listen",
+          "Authorization": "Bearer good-token"
+        }
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "subscriptions/listen",
+        "params": {
+          "notifications": {
+            "toolsListChanged": true,
+            "resourceSubscriptions": ["file:///catalog/a.txt"]
+          },
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { "name": "acme-client", "version": "2.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": {}
+          }
+        }
+      },
+      "response": { "jsonrpc": "2.0", "id": 5, "result": {} },
+      "stream": [
+        {
+          "jsonrpc": "2.0",
+          "method": "notifications/subscriptions/acknowledged",
+          "params": { "notifications": { "toolsListChanged": true, "resourceSubscriptions": ["file:///catalog/a.txt"] } }
+        },
+        {
+          "jsonrpc": "2.0",
+          "method": "notifications/tools/list_changed",
+          "params": { "_meta": { "io.modelcontextprotocol/subscriptionId": "5" } }
+        },
+        {
+          "jsonrpc": "2.0",
+          "method": "notifications/resources/updated",
+          "params": { "uri": "file:///catalog/a.txt", "_meta": { "io.modelcontextprotocol/subscriptionId": "5" } }
+        }
+      ]
+    }
+  ]
+}
